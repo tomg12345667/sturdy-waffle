@@ -6,6 +6,8 @@ const { token, ownerGuildId } = require('./config.json')
 const ownerCommand = require('./owner/Owner.js');
 const { client } = require("./constants");
 const { tableExists, eventState } = require("./commonFunctions");
+const { sendLog } = require("./logRouter");
+const premium = require("./premium");
 
 const commands = fs.readdirSync('./commands').filter(file => file.endsWith('.js'));
 const eventFiles = fs.readdirSync('./events').filter(file => file.endsWith('.js'));
@@ -120,6 +122,22 @@ client.on(Events.ClientReady, async () => {
     for (const guild of client.guilds.cache.values()) {
         await ownerCommand.enforceBlacklist(guild).catch(console.error);
     }
+    // Once an hour, tell servers whose Premium has just run out (once each).
+    const premiumSweep = async () => {
+        for (const p of await premium.endedUnnotified()) {
+            const guild = client.guilds.cache.get(p.guildId);
+            if (guild) {
+                try {
+                    const logChannel = guild.channels.cache.get(await eventState(guild.id, 'logChannel'));
+                    await logChannel?.send({embeds: [new EmbedBuilder().setColor(0xFF8A3D).setTitle('Logwarden Premium has ended')
+                        .setDescription(`Premium for **${guild.name}** ran out <t:${Math.floor(p.expiresAt / 1000)}:R>. Logs now go to this channel with the default colours, and ignored channels and roles are logged again.\n\nYour Premium settings are saved. Redeem a new code with \`/premium redeem\` to get them back.`)]});
+                } catch (e) { e.guild = guild; console.log(e); }
+            }
+            await premium.markEndNotified(p.guildId);
+        }
+    };
+    premiumSweep().catch(console.error);
+    setInterval(() => premiumSweep().catch(console.error), 60 * 60 * 1000);
     client.user.setPresence({ activities: [{ name: `Keeping an eye on events across ${client.guilds.cache.size} servers` }] });
 })
 
@@ -151,7 +169,12 @@ client.on(Events.GuildAuditLogEntryCreate, async (AuditEntry, Guild) => {
     try {
         await eventMap[AuditEntry.action].handler(AuditEntry, Guild, Embed);
         Embed.setTimestamp()
-        await Guild.channels.cache.get(await eventState(Guild.id, 'logChannel')).send({embeds: [Embed]});
+        // Ignore rules look at who did it, and at the channel or member it was done to.
+        const channelEvent = ['channelCreate', 'channelDelete', 'channelUpdate'].includes(eventMap[AuditEntry.action].event);
+        await sendLog(Guild, eventMap[AuditEntry.action].event, {embeds: [Embed]}, {
+            channelId: channelEvent ? AuditEntry.targetId : null,
+            userIds: [AuditEntry.executorId, channelEvent ? null : AuditEntry.targetId],
+        });
     } catch (e) {
         e.guild = Guild;
         console.log(e)

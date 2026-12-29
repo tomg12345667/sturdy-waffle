@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premium — Logwarden</title>
+<meta name="description" content="Every change in your server, on the record. Logwarden is a free, open source Discord logging bot.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap"><nav>
+<a class="brand" href="./"><img src="logo.png" alt="">Logwarden</a>
+<a href="https://discord.com/oauth2/authorize?client_id=1572432117311340676&amp;scope=bot+applications.commands&amp;permissions=117920">Invite</a>
+<a href="premium.html">⭐ Premium</a>
+<a href="terms.html">Terms</a>
+<a href="privacy.html">Privacy</a>
+<a href="https://github.com/tomg12345667/sturdy-waffle">GitHub</a>
+</nav></div></header>
+<main><div class="wrap">
+<section class="hero">
+<img src="logo.png" alt="Logwarden logo">
+<h1>⭐ Logwarden Premium</h1>
+<p class="muted" style="font-size:20px;margin:0">More control over your logs. Every code gives 30 days.</p>
+</section>
+
+<div class="grid">
+<div class="card"><h3>Split log channels</h3><p>Send message, member, server and voice logs to their own channels instead of one busy channel.</p></div>
+<div class="card"><h3>Ignore channels &amp; roles</h3><p>Skip noisy channels like #spam or #bot-commands, and actions by or about roles like your bots or staff.</p></div>
+<div class="card"><h3>Your own colour</h3><p>Pick the colour of every log to match your server, with a Premium badge on each one.</p></div>
+<div class="card"><h3>Priority support</h3><p>Premium servers are flagged to the Logwarden team, so your questions get looked at first.</p></div>
+</div>
+
+<h2>Free vs Premium</h2>
+<table class="compare">
+<tr><th></th><th>Free</th><th>⭐ Premium</th></tr>
+<tr><td>All 25 log events</td><td>✓</td><td>✓</td></tr>
+<tr><td>Turn events on and off</td><td>✓</td><td>✓</td></tr>
+<tr><td>Separate channels per log type</td><td>—</td><td>✓</td></tr>
+<tr><td>Ignore channels and roles</td><td>—</td><td>✓</td></tr>
+<tr><td>Custom log colour and badge</td><td>—</td><td>✓</td></tr>
+<tr><td>Priority support</td><td>—</td><td>✓</td></tr>
+</table>
+
+<h2>How to get it</h2>
+<p>Premium comes as a code from the Logwarden team. To ask for one, <a href="https://github.com/tomg12345667/sturdy-waffle/issues">open an issue on GitHub</a>.</p>
+<p>1. <a href="https://discord.com/oauth2/authorize?client_id=1572432117311340676&amp;scope=bot+applications.commands&amp;permissions=117920">Add Logwarden</a> to your server and run <code>/setchannel #logs</code>.<br>
+2. Run <code>/premium redeem</code> with your code, e.g. <code>LW-XXXX-XXXX-XXXX</code>.<br>
+3. Set it up with the commands below.</p>
+<p class="muted">Each code gives 30 days and works once. Redeeming another code while Premium is active adds 30 days to the end. If Premium runs out, your Premium settings are saved and come back when you redeem again.</p>
+
+<h2>Commands</h2>
+<p>All need the Manage Server permission.</p>
+<div class="card">
+<p><code>/premium status</code> · see your Premium status, end date and settings</p>
+<p><code>/premium redeem code</code> · activate or extend Premium</p>
+<p><code>/premium channel category [channel]</code> · send Messages, Members, Server or Voice logs to their own channel; leave channel empty to undo</p>
+<p><code>/premium ignore [channel] [role]</code> · stop logging a channel or role; run it again to start logging it again</p>
+<p><code>/premium colour #hex</code> · set your log colour, or <code>reset</code></p>
+</div>
+</div></main>
+<footer><div class="wrap">Logwarden is free and open source under the GPL-3.0 licence, based on <a href="https://github.com/HDR/OpenLoggerBot">OpenLoggerBot</a> by HDR. Not affiliated with Discord.</div></footer>
+</body>
+</html>

@@ -1,4 +1,5 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const {Events, EmbedBuilder, AuditLogEvent} = require("discord.js");
 const moment = require("moment");
 const {tableExists, eventState} = require("../commonFunctions");
@@ -32,7 +33,7 @@ client.on(Events.GuildMemberUpdate, async(OldGuildMember, NewGuildMember) => {
                     })
                 Embed.setTimestamp()
                 try {
-                    await NewGuildMember.guild.channels.cache.get(await eventState(NewGuildMember.guild.id, 'logChannel')).send({embeds: [Embed]});
+                    await sendLog(NewGuildMember.guild, 'guildMemberUpdate', {embeds: [Embed]}, {member: NewGuildMember});
                 } catch (e) {
                     e.guild = NewGuildMember.guild
                     console.log(e)
@@ -67,7 +68,7 @@ client.on(Events.GuildMemberUpdate, async(OldGuildMember, NewGuildMember) => {
                     Embed.setTimestamp()
                     Embed.setFooter({text: `${executor.username}#${executor.discriminator}`, iconURL: `${executor.avatarURL()}`})
                     try {
-                        await NewGuildMember.guild.channels.cache.get(await eventState(NewGuildMember.guild.id, 'logChannel')).send({embeds: [Embed]});
+                        await sendLog(NewGuildMember.guild, 'guildMemberUpdate', {embeds: [Embed]}, {member: NewGuildMember});
                     } catch (e) {
                         e.guild = NewGuildMember.guild
                         console.log(e)
@@ -93,7 +94,7 @@ client.on(Events.GuildMemberUpdate, async(OldGuildMember, NewGuildMember) => {
                 Embed.setTimestamp()
                 Embed.setFooter({text: `${executor.tag}`, iconURL: `${executor.displayAvatarURL()}`})
                 try {
-                    await NewGuildMember.guild.channels.cache.get(await eventState(NewGuildMember.guild.id, 'logChannel')).send({embeds: [Embed]});
+                    await sendLog(NewGuildMember.guild, 'guildMemberUpdate', {embeds: [Embed]}, {member: NewGuildMember});
                 } catch (e) {
                     e.guild = NewGuildMember.guild
                     console.log(e)
@@ -124,7 +125,7 @@ client.on(Events.GuildMemberUpdate, async(OldGuildMember, NewGuildMember) => {
                 Embed.setTimestamp()
                 Embed.setFooter({text: `${client.user.tag}`, iconURL: `${client.user.displayAvatarURL()}`})
                 try {
-                    await NewGuildMember.guild.channels.cache.get(await eventState(NewGuildMember.guild.id, 'logChannel')).send({embeds: [Embed]});
+                    await sendLog(NewGuildMember.guild, 'guildMemberUpdate', {embeds: [Embed]}, {member: NewGuildMember});
                 } catch (e) {
                     e.guild = NewGuildMember.guild
                     console.log(e)

@@ -1,4 +1,5 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const {Events, EmbedBuilder} = require("discord.js");
 const {tableExists, eventState} = require("../commonFunctions");
 
@@ -36,7 +37,7 @@ client.on(Events.MessageUpdate, async(OldMessage, NewMessage) => {
                     Embed.setTimestamp()
                     Embed.setFooter({text: `${client.user.tag}`, iconURL: `${client.user.displayAvatarURL()}`})
                     try {
-                        await NewMessage.guild.channels.cache.get(await eventState(NewMessage.guildId, 'logChannel')).send({embeds: [Embed]});
+                        await sendLog(NewMessage.guild, 'messageUpdate', {embeds: [Embed]}, {channel: NewMessage.channel, member: NewMessage.member, userId: NewMessage.author.id});
                     } catch (e) {
                         e.guild = NewMessage.guild
                         console.log(e)

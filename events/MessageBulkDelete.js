@@ -1,4 +1,5 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const {Events, AttachmentBuilder, ContainerBuilder, SectionBuilder, TextDisplayBuilder, ThumbnailBuilder, FileBuilder, MessageFlags} = require("discord.js");
 const moment = require("moment");
 const {tableExists, eventState} = require("../commonFunctions");
@@ -22,7 +23,7 @@ client.on(Events.MessageBulkDelete, async (Messages, Channel) => {
             msgContainer.addTextDisplayComponents(new TextDisplayBuilder().setContent(`\`\`\`ansi\n[0;32mAuthor ID: ${Messages.first().author.id}\`\`\`\n`))
 
             try {
-                await Channel.guild.channels.cache.get(await eventState(Channel.guild.id, 'logChannel')).send({components: [msgContainer], allowedMentions: {users: []}, files: [logFile], flags: MessageFlags.IsComponentsV2});
+                await sendLog(Channel.guild, 'messageBulkDelete', {components: [msgContainer], allowedMentions: {users: []}, files: [logFile], flags: MessageFlags.IsComponentsV2}, {channel: Channel});
             } catch (e) {
                 e.guild = Channel.guild
                 console.log(e)

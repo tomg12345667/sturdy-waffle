@@ -1,16 +1,24 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const { EmbedBuilder, Collection, Events } = require("discord.js");
 const itrack = require('@androz2091/discord-invites-tracker')
 const {tableExists, eventState} = require("../commonFunctions");
 const guildInvites = new Collection();
 
 client.on(Events.InviteCreate, async invite => {
-    guildInvites.get(invite.guild.id).set(invite.code, invite.uses)
+    if (!invite.guild) return;
+    guildInvites.get(invite.guild.id)?.set(invite.code, invite.uses)
+    if (!(await tableExists(invite.guild.id)) || !(await eventState(invite.guild.id, 'guildInviteCreate'))) return;
     const Embed = new EmbedBuilder();
     Embed.setColor('#ffd400');
     Embed.setTitle("User created new invite")
     Embed.addFields({name: 'User', value: invite.inviter ? `${invite.inviter.tag}` : "Unknown"}, {name: 'Code', value: invite.code})
-    await invite.guild.channels.cache.get(await eventState(NewMessage.guild.id, 'logChannel')).send({embeds: [Embed]});
+    try {
+        await sendLog(invite.guild, 'guildInviteCreate', {embeds: [Embed]}, {channelId: invite.channelId, userId: invite.inviter?.id});
+    } catch (e) {
+        e.guild = invite.guild
+        console.log(e)
+    }
 })
 
 client.on(Events.InviteDelete, (invite) => {
@@ -81,7 +89,7 @@ tracker.on('guildMemberAdd', async (GuildMember, type, invite) => {
             Embed.setTimestamp()
             Embed.setFooter({text: `${client.user.tag}`, iconURL: `${client.user.displayAvatarURL()}`})
             try {
-                await GuildMember.guild.channels.cache.get(await eventState(GuildMember.guild.id, 'logChannel')).send({embeds: [Embed]});
+                await sendLog(GuildMember.guild, 'guildMemberAdd', {embeds: [Embed]}, {member: GuildMember});
             } catch (e) {
                 e.guild = GuildMember.guild
                 console.log(e)

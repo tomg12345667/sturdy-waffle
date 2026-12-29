@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: November 18, 2026
+Last updated: December 28, 2026
 
 ## 1. What the bot stores
 
@@ -14,6 +14,13 @@ Two other things may be saved by the bot's owner:
 
 - **Maintenance copies:** before the owner changes a server's Logwarden settings during maintenance, a copy of that server's settings (the same three items above) is kept so they can be restored. It is deleted once restored, or when the bot leaves the server.
 - **Blacklist:** if a server or user is blocked from using the bot, their server or user ID, the date, and the reason given are kept so the block keeps working.
+
+For servers that use [Premium](premium.html), the bot also saves:
+
+- when the server's Premium ends
+- the IDs of the channels chosen for each kind of log, and of the channels and roles chosen to be ignored
+- the chosen log colour
+- for each Premium code: when it was made, any note the owner added, and which server redeemed it and when
 
 That is all the bot saves to disk. It does not keep a database of messages, members or activity.
 
@@ -29,7 +36,7 @@ We do not sell or share any data. Data is only sent to Discord, as needed to pos
 
 ## 4. Deleting data
 
-When the bot is removed from a server, that server's saved settings and any maintenance copy are deleted automatically. Blacklist entries are kept until the owner removes them; to ask about one, contact us below. Logs already posted in your server can be deleted by your server's staff like any other message.
+When the bot is removed from a server, that server's saved settings and any maintenance copy are deleted automatically. Premium settings are kept so they come back if the bot is added again; to have them deleted, contact us below. Blacklist entries are kept until the owner removes them; to ask about one, contact us below. Logs already posted in your server can be deleted by your server's staff like any other message.
 
 ## 5. Third parties
 

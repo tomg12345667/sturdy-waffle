@@ -22,3 +22,8 @@ h2{font-size:22px;margin:36px 0 8px}
 .card h3{margin:0 0 4px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
 code{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:15px}
 footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:14px}
+.compare{width:100%;border-collapse:collapse;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.compare th,.compare td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left}
+.compare th:not(:first-child),.compare td:not(:first-child){text-align:center;width:130px;white-space:nowrap}
+.compare tr:last-child td{border-bottom:0}
+.card p+p{margin-top:8px}

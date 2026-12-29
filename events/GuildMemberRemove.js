@@ -1,4 +1,5 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const {Events, EmbedBuilder, AuditLogEvent} = require("discord.js");
 const {tableExists, eventState} = require("../commonFunctions");
 const moment = require("moment");
@@ -84,7 +85,7 @@ client.on(Events.GuildMemberRemove, async(GuildMember) => {
                 Embed.setTimestamp()
                 Embed.setFooter({text: `${client.user.tag}`, iconURL: `${client.user.displayAvatarURL()}`})
                 try {
-                    await GuildMember.guild.channels.cache.get(await eventState(GuildMember.guild.id, 'logChannel')).send({embeds: [Embed]});
+                    await sendLog(GuildMember.guild, 'guildMemberRemove', {embeds: [Embed]}, {member: GuildMember});
                 } catch (e) {
                     e.guild = GuildMember.guild
                     console.log(e)

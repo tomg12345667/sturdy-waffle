@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: November 18, 2026
+Last updated: December 28, 2026
 
 ## 1. Agreement
 
@@ -11,6 +11,10 @@ By adding Logwarden ("the bot") to a Discord server or using it, you agree to th
 You must follow [Discord's Terms of Service](https://discord.com/terms) and [Community Guidelines](https://discord.com/guidelines) when using the bot. Don't use it to harass people, break the law, or collect information about people for purposes they haven't agreed to.
 
 Server administrators are responsible for how they use the logs the bot posts in their server, and for letting their members know that server activity is logged.
+
+## 2a. Premium
+
+Premium is given as codes by the Logwarden team. Each code gives a server 30 days of Premium and can be used once. Codes have no cash value and can't be exchanged. We may end a server's Premium if it breaks these terms or the code was obtained unfairly. If Premium ends, Premium features stop working and logs go back to the server's main log channel.
 
 ## 3. Availability
 

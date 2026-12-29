@@ -1,4 +1,5 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const {Events, MessageFlags, AttachmentBuilder, ContainerBuilder, TextDisplayBuilder, ThumbnailBuilder, SectionBuilder, FileBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder} = require("discord.js");
 const {tableExists, eventState} = require("../commonFunctions");
 
@@ -54,7 +55,7 @@ client.on(Events.MessageDelete, async (Message) => {
     if (await tableExists(Message.guildId) && await eventState(Message.guildId, 'messageDelete') && !Message.author.bot) {
         const {msgContainer, attachments} = await buildContainer(Message);
         try {
-            await Message.guild.channels.cache.get(await eventState(Message.guildId, 'logChannel')).send({components: [msgContainer], files: attachments, allowedMentions: {users: []}, flags: MessageFlags.IsComponentsV2});
+            await sendLog(Message.guild, 'messageDelete', {components: [msgContainer], files: attachments, allowedMentions: {users: []}, flags: MessageFlags.IsComponentsV2}, {channel: Message.channel, member: Message.member, userId: Message.author.id});
         } catch (e) {
             console.log(e)
         }

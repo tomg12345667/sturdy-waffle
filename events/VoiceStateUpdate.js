@@ -1,4 +1,5 @@
 const {client} = require("../constants");
+const {sendLog} = require("../logRouter");
 const {Events, EmbedBuilder} = require("discord.js");
 const {tableExists, eventState} = require("../commonFunctions");
 client.on(Events.VoiceStateUpdate, async(OldState, NewState) => {
@@ -58,7 +59,7 @@ client.on(Events.VoiceStateUpdate, async(OldState, NewState) => {
 
             if(Embed.data.fields) {
                 try {
-                    await NewState.guild.channels.cache.get(await eventState(NewState.guild.id, 'logChannel')).send({embeds: [Embed]});
+                    await sendLog(NewState.guild, 'voiceStateUpdate', {embeds: [Embed]}, {channelId: NewState.channelId || OldState.channelId, member: NewState.member});
                 } catch (e) {
                     e.guild = NewState.guild
                     console.log(e)

@@ -33,6 +33,27 @@ Then run `/setchannel #your-log-channel`. Every event is logged by default; turn
 
 To update later: `git pull && npm install && pm2 restart logwarden`
 
+### ⭐ Premium
+Premium is given to servers with codes. Every code gives **30 days** and works once; redeeming another adds 30 days. When Premium ends, the server's Premium settings are kept for next time. Details: [Premium page](https://tomg12345667.github.io/sturdy-waffle/premium.html).
+
+| Server command (Manage Server) | What it does |
+|---|---|
+| `/premium status` | Premium status, end date and settings |
+| `/premium redeem <code>` | Activate or extend Premium |
+| `/premium channel <category> [channel]` | Send Messages, Members, Server or Voice logs to their own channel |
+| `/premium ignore [channel] [role]` | Stop (or start again) logging a channel or role |
+| `/premium colour <#hex or reset>` | Log colour, plus a Premium badge on every log |
+
+| Owner command | What it does |
+|---|---|
+| `/owner premium create [count] [note]` | Make up to 25 codes like `LW-XXXX-XXXX-XXXX` |
+| `/owner premium codes` | Unused and recently redeemed codes |
+| `/owner premium revoke <code>` | Delete an unused code |
+| `/owner premium give <server>` | Give a server 30 days directly |
+| `/owner premium remove <server> [reason]` | End a server's Premium now |
+
+Premium servers show ⭐ in `/owner servers`, `/owner server` and `/owner stats`.
+
 ### Owner dashboard (`/owner`)
 Add your own server's ID to `config.json` as `"ownerGuildId"` and restart. The `/owner` command then appears **only in that server** and only answers the bot's owner (the Developer Portal app owner or team members; add more with `"ownerIds": ["id", ...]`). Every reply is private.
 
@@ -64,6 +85,8 @@ Every command that changes a server asks first: **do it & notify the server owne
 - Added `ecosystem.config.js` for pm2.
 - A server's saved settings are deleted when the bot is removed from it.
 - `/owner` dashboard for the bot owner (see above).
+- ⭐ Premium with redeemable 30-day codes (see above).
+- Fixed the invite-created log, which crashed every time.
 - Website with Terms of Service and Privacy Policy in `docs/` (for GitHub Pages).
 - Use `clientReady` instead of the deprecated `ready` event.
 
