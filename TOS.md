@@ -16,6 +16,10 @@ Server administrators are responsible for how they use the logs the bot posts in
 
 Premium is given as codes by the Logwarden team. Each code gives a server 30 days of Premium and can be used once. Codes have no cash value and can't be exchanged. We may end a server's Premium if it breaks these terms or the code was obtained unfairly. If Premium ends, Premium features stop working and logs go back to the server's main log channel.
 
+## 2b. White label
+
+White label codes work like Premium codes: each gives a server 30 days and can be used once. You may only use names, images and text you have the right to use. Don't use white label to pretend to be Discord, another bot or service, or a person or brand you aren't. We may end white label, reset the bot's look, or blacklist a server that breaks this.
+
 ## 3. Availability
 
 The bot is provided free, as is, with no guarantee that it will always be online, work without errors, or log every event. We may change, pause or stop the bot at any time.

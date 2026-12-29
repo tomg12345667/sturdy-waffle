@@ -11,7 +11,7 @@
 <body>
 <header><div class="wrap"><nav>
 <a class="brand" href="./"><img src="logo.png" alt="">Logwarden</a>
-<a href="https://discord.com/oauth2/authorize?client_id=1572432117311340676&amp;scope=bot+applications.commands&amp;permissions=117920">Invite</a>
+<a href="https://discord.com/oauth2/authorize?client_id=1572432117311340676&amp;scope=bot+applications.commands&amp;permissions=67226784">Invite</a>
 <a href="premium.html">⭐ Premium</a>
 <a href="terms.html">Terms</a>
 <a href="privacy.html">Privacy</a>
@@ -40,16 +40,32 @@
 <tr><td>Ignore channels and roles</td><td>—</td><td>✓</td></tr>
 <tr><td>Custom log colour and badge</td><td>—</td><td>✓</td></tr>
 <tr><td>Priority support</td><td>—</td><td>✓</td></tr>
+<tr><td>White label <span class="muted">(separate <a href="#white-label">WL code</a>)</span></td><td>—</td><td>—</td></tr>
 </table>
 
 <h2>How to get it</h2>
-<p>Premium comes as a code from the Logwarden team. To ask for one, <a href="https://github.com/tomg12345667/sturdy-waffle/issues">open an issue on GitHub</a>.</p>
-<p>1. <a href="https://discord.com/oauth2/authorize?client_id=1572432117311340676&amp;scope=bot+applications.commands&amp;permissions=117920">Add Logwarden</a> to your server and run <code>/setchannel #logs</code>.<br>
+<p>Premium and white label come as codes from the Logwarden team. To ask for one, <a href="https://github.com/tomg12345667/sturdy-waffle/issues">open an issue on GitHub</a>.</p>
+<p>1. <a href="https://discord.com/oauth2/authorize?client_id=1572432117311340676&amp;scope=bot+applications.commands&amp;permissions=67226784">Add Logwarden</a> to your server and run <code>/setchannel #logs</code>.<br>
 2. Run <code>/premium redeem</code> with your code, e.g. <code>LW-XXXX-XXXX-XXXX</code>.<br>
 3. Set it up with the commands below.</p>
 <p class="muted">Each code gives 30 days and works once. Redeeming another code while Premium is active adds 30 days to the end. If Premium runs out, your Premium settings are saved and come back when you redeem again.</p>
 
-<h2>Commands</h2>
+<h2 id="white-label">🏷️ White label</h2>
+<p>Make Logwarden look like your own bot. White label is separate from Premium and has its own codes, which start with <code>WL-</code>. Each code gives 30 days.</p>
+<div class="grid">
+<div class="card"><h3>Your bot, your look</h3><p>Give the bot its own name, avatar, banner and About Me, just in your server.</p></div>
+<div class="card"><h3>Your branding on logs</h3><p>Every log shows your server's name and icon (or your own text) instead of Logwarden's, with no Premium badge.</p></div>
+</div>
+<div class="card" style="margin-top:16px">
+<p><code>/whitelabel redeem code</code> · activate or extend white label</p>
+<p><code>/whitelabel profile [name] [avatar] [banner] [bio]</code> · the bot's look in your server (name needs the Change Nickname permission)</p>
+<p><code>/whitelabel footer text</code> · what every log says at the bottom, or <code>reset</code></p>
+<p><code>/whitelabel reset</code> · put the bot's normal look back</p>
+<p><code>/whitelabel status</code> · see when it ends</p>
+</div>
+<p class="muted">When white label ends, the bot's name and look in your server go back to Logwarden's. Works with or without Premium.</p>
+
+<h2>Premium commands</h2>
 <p>All need the Manage Server permission.</p>
 <div class="card">
 <p><code>/premium status</code> · see your Premium status, end date and settings</p>

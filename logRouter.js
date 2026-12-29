@@ -17,14 +17,17 @@ function isIgnored(p, guild, ctx) {
     return members.some(m => [...(m.roles?.cache?.keys() || [])].some(id => p.ignoredRoles.includes(id)));
 }
 
-function applyStyle(payload, p) {
-    const color = p.color ? parseInt(p.color.replace('#', ''), 16) : null;
+// p = Premium settings (or null), wl = { text, iconURL } when the server is white-labelled.
+function applyStyle(payload, p, wl = null) {
+    const color = p && p.active && p.color ? parseInt(p.color.replace('#', ''), 16) : null;
+    const badge = p && p.active && !wl;
     if (payload.embeds) {
         payload.embeds = payload.embeds.map(e => {
             const embed = e instanceof EmbedBuilder ? e : EmbedBuilder.from(e);
             if (color !== null) embed.setColor(color);
             const footer = embed.data.footer;
-            embed.setFooter({ text: footer?.text ? `${footer.text} · ${BADGE}` : BADGE, iconURL: footer?.icon_url });
+            if (wl) embed.setFooter({ text: wl.text, iconURL: wl.iconURL || undefined });
+            else if (badge) embed.setFooter({ text: footer?.text ? `${footer.text} · ${BADGE}` : BADGE, iconURL: footer?.icon_url });
             return embed;
         });
     }
@@ -32,8 +35,9 @@ function applyStyle(payload, p) {
         for (const c of payload.components) {
             if (!(c instanceof ContainerBuilder)) continue;
             if (color !== null) c.setAccentColor(color);
+            if (!badge && !wl) continue;
             c.addSeparatorComponents(new SeparatorBuilder().setDivider(false));
-            c.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${BADGE}`));
+            c.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${wl ? wl.text : BADGE}`));
         }
     }
     return payload;
@@ -56,8 +60,10 @@ async function sendLog(guild, event, payload, ctx = {}) {
         if (isIgnored(p, guild, ctx)) return null;
         const route = p.routes[premium.categoryOf(event)];
         if (route && guild.channels.cache.has(route)) channelId = route;
-        payload = applyStyle(payload, p);
     }
+    const w = await premium.wlGet(guild.id);
+    const wl = w && w.active ? { text: w.footerText || guild.name, iconURL: guild.iconURL?.() || null } : null;
+    if ((p && p.active) || wl) payload = applyStyle(payload, p, wl);
 
     const channel = guild.channels.cache.get(channelId);
     if (!channel) return null;

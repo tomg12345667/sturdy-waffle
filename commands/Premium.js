@@ -52,7 +52,8 @@ async function redeem(i) {
     if (tooManyFailures(i.guildId)) return reply(i, { content: 'Too many wrong codes. Try again in a few minutes.' });
     const res = await premium.redeem(i.options.getString('code'), i.guildId);
     if (!res.ok) {
-        failures.get(i.guildId).push(Date.now());
+        if (res.reason !== 'wrongType') failures.get(i.guildId).push(Date.now());
+        if (res.reason === 'wrongType') return reply(i, { content: 'That\'s a **white label** code. Redeem it with `/whitelabel redeem`.' });
         return reply(i, { content: res.reason === 'used' ? 'That code has already been used.' : 'That code isn\'t valid. Check it and try again.' });
     }
     console.log(`Premium code redeemed in ${i.guildId} by ${i.user.id}`);

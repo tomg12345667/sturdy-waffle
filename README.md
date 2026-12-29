@@ -7,7 +7,7 @@
 > This version adds bug fixes (see [Changes in this version](#changes-in-this-version)) and pm2 hosting.
 
 ## Add the bot to your server
-**[➕ Invite the bot](https://discord.com/oauth2/authorize?client_id=1572432117311340676&scope=bot+applications.commands&permissions=117920)**
+**[➕ Invite the bot](https://discord.com/oauth2/authorize?client_id=1572432117311340676&scope=bot+applications.commands&permissions=67226784)**
 
 Then run `/setchannel #your-log-channel`. Every event is logged by default; turn off any you don't want with `/config <event> false`.
 
@@ -54,6 +54,19 @@ Premium is given to servers with codes. Every code gives **30 days** and works o
 
 Premium servers show ⭐ in `/owner servers`, `/owner server` and `/owner stats`.
 
+### 🏷️ White label
+Separate from Premium, with its own codes (`WL-XXXX-XXXX-XXXX`), 30 days each. The bot needs **Change Nickname** to rename itself.
+
+| Server command (Manage Server) | What it does |
+|---|---|
+| `/whitelabel redeem <code>` | Activate or extend white label |
+| `/whitelabel profile [name] [avatar] [banner] [bio]` | The bot's name, avatar, banner and About Me in this server |
+| `/whitelabel footer <text or reset>` | Footer on every log (default: the server's name and icon) |
+| `/whitelabel reset` | Put the bot's normal look back |
+| `/whitelabel status` | When it ends |
+
+Owner: `/owner premium create type:White label`, `give … type:White label`, `remove … type:White label`. When white label ends, the bot resets its look in that server and posts a notice.
+
 ### Owner dashboard (`/owner`)
 Add your own server's ID to `config.json` as `"ownerGuildId"` and restart. The `/owner` command then appears **only in that server** and only answers the bot's owner (the Developer Portal app owner or team members; add more with `"ownerIds": ["id", ...]`). Every reply is private.
 
@@ -75,7 +88,7 @@ Every command that changes a server asks first: **do it & notify the server owne
 ### Making your own copy public
 1. In the [Discord Developer Portal](https://discord.com/developers/applications), on the **Bot** tab, turn on **Public Bot** and all three **Privileged Gateway Intents**.
 2. Invite link (replace `YOUR_APP_ID`):
-   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=117920`
+   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=67226784`
 3. Above 100 servers Discord requires verification and intent approval, and links to your Terms of Service and Privacy Policy.
 
 ### Changes in this version
@@ -86,6 +99,7 @@ Every command that changes a server asks first: **do it & notify the server owne
 - A server's saved settings are deleted when the bot is removed from it.
 - `/owner` dashboard for the bot owner (see above).
 - ⭐ Premium with redeemable 30-day codes (see above).
+- 🏷️ White label with its own codes (see above).
 - Fixed the invite-created log, which crashed every time.
 - Website with Terms of Service and Privacy Policy in `docs/` (for GitHub Pages).
 - Use `clientReady` instead of the deprecated `ready` event.

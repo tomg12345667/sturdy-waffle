@@ -8,6 +8,7 @@ const { client } = require("./constants");
 const { tableExists, eventState } = require("./commonFunctions");
 const { sendLog } = require("./logRouter");
 const premium = require("./premium");
+const { resetProfile } = require("./commands/WhiteLabel.js");
 
 const commands = fs.readdirSync('./commands').filter(file => file.endsWith('.js'));
 const eventFiles = fs.readdirSync('./events').filter(file => file.endsWith('.js'));
@@ -134,6 +135,19 @@ client.on(Events.ClientReady, async () => {
                 } catch (e) { e.guild = guild; console.log(e); }
             }
             await premium.markEndNotified(p.guildId);
+        }
+        // White label: put the bot's normal look back and tell the server, once.
+        for (const w of await premium.wlEndedUnnotified()) {
+            const guild = client.guilds.cache.get(w.guildId);
+            if (guild) {
+                try { await resetProfile(guild); } catch (e) { e.guild = guild; console.log(e); }
+                try {
+                    const logChannel = guild.channels.cache.get(await eventState(guild.id, 'logChannel'));
+                    await logChannel?.send({embeds: [new EmbedBuilder().setColor(0xFF8A3D).setTitle('Logwarden White Label has ended')
+                        .setDescription(`White label for **${guild.name}** ran out <t:${Math.floor(w.expiresAt / 1000)}:R>. The bot's name and look here, and your log footers, are back to Logwarden's.\n\nRedeem a new white label code with \`/whitelabel redeem\` to turn it back on, then set your look again with \`/whitelabel profile\`.`)]});
+                } catch (e) { e.guild = guild; console.log(e); }
+            }
+            await premium.wlMarkEndNotified(w.guildId);
         }
     };
     premiumSweep().catch(console.error);

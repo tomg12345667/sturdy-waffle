@@ -20,7 +20,9 @@ For servers that use [Premium](premium.html), the bot also saves:
 - when the server's Premium ends
 - the IDs of the channels chosen for each kind of log, and of the channels and roles chosen to be ignored
 - the chosen log colour
-- for each Premium code: when it was made, any note the owner added, and which server redeemed it and when
+- for each Premium or white label code: when it was made, any note the owner added, and which server redeemed it and when
+
+For servers that use white label, the bot also saves when it ends and any custom log footer text. Avatars, banners, names and About Me text set with `/whitelabel profile` are sent to Discord as the bot's profile in that server and are not saved by the bot.
 
 That is all the bot saves to disk. It does not keep a database of messages, members or activity.
 

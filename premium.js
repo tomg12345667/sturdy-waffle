@@ -41,6 +41,11 @@ function ensureTables() {
             routes TEXT, ignoredChannels TEXT, ignoredRoles TEXT, endNotified INTEGER DEFAULT 0)`);
         await run(`CREATE TABLE IF NOT EXISTS _codes (code TEXT PRIMARY KEY, createdAt INTEGER, note TEXT,
             redeemedBy TEXT, redeemedAt INTEGER)`);
+        // Codes made before white labelling existed are Premium codes.
+        const cols = await all(`PRAGMA table_info(_codes)`);
+        if (!cols.some(c => c.name === 'type')) await run(`ALTER TABLE _codes ADD COLUMN type TEXT DEFAULT 'premium'`);
+        await run(`CREATE TABLE IF NOT EXISTS _whitelabel (guildId TEXT PRIMARY KEY, expiresAt INTEGER, footerText TEXT,
+            endNotified INTEGER DEFAULT 0)`);
     })();
     return ready;
 }
@@ -103,23 +108,82 @@ async function markEndNotified(guildId) {
     await run(`UPDATE _premium SET endNotified = 1 WHERE guildId = ?`, [guildId]);
 }
 
+// ---------- white label ----------
+// White labelling is separate from Premium and has its own codes (WL-...). Each code gives
+// 30 days. While active, the server can give the bot its own name, avatar, banner and bio
+// there, and its logs show the server's branding instead of Logwarden's.
+function parseWl(row) {
+    if (!row) return null;
+    return {
+        guildId: row.guildId,
+        expiresAt: row.expiresAt || 0,
+        active: (row.expiresAt || 0) > Date.now(),
+        footerText: row.footerText || null,
+        endNotified: !!row.endNotified,
+    };
+}
+async function wlGet(guildId) {
+    await ensureTables();
+    return parseWl((await all(`SELECT * FROM _whitelabel WHERE guildId = ?`, [guildId]))[0]);
+}
+async function wlIsActive(guildId) {
+    const w = await wlGet(guildId);
+    return !!(w && w.active);
+}
+async function wlAddDays(guildId, days = DAYS_PER_CODE) {
+    await ensureTables();
+    await run(`INSERT OR IGNORE INTO _whitelabel (guildId, expiresAt) VALUES (?, 0)`, [guildId]);
+    const w = await wlGet(guildId);
+    const expiresAt = Math.max(Date.now(), w.expiresAt || 0) + days * DAY;
+    await run(`UPDATE _whitelabel SET expiresAt = ?, endNotified = 0 WHERE guildId = ?`, [expiresAt, guildId]);
+    return expiresAt;
+}
+async function wlEnd(guildId) {
+    await ensureTables();
+    await run(`UPDATE _whitelabel SET expiresAt = ?, endNotified = 1 WHERE guildId = ?`, [Date.now() - 1, guildId]);
+}
+async function wlSetFooter(guildId, text) {
+    await ensureTables();
+    await run(`INSERT OR IGNORE INTO _whitelabel (guildId, expiresAt) VALUES (?, 0)`, [guildId]);
+    await run(`UPDATE _whitelabel SET footerText = ? WHERE guildId = ?`, [text || null, guildId]);
+}
+async function wlActiveIds() {
+    await ensureTables();
+    return new Set((await all(`SELECT guildId FROM _whitelabel WHERE expiresAt > ?`, [Date.now()])).map(r => r.guildId));
+}
+async function wlEndedUnnotified() {
+    await ensureTables();
+    return (await all(`SELECT * FROM _whitelabel WHERE expiresAt > 0 AND expiresAt <= ? AND endNotified = 0`, [Date.now()])).map(parseWl);
+}
+async function wlMarkEndNotified(guildId) {
+    await run(`UPDATE _whitelabel SET endNotified = 1 WHERE guildId = ?`, [guildId]);
+}
+
 // ---------- codes ----------
+// Premium codes look like LW-XXXX-XXXX-XXXX, white label codes like WL-XXXX-XXXX-XXXX.
+const TYPES = { premium: { prefix: 'LW', name: 'Premium' }, whitelabel: { prefix: 'WL', name: 'White label' } };
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
-function newCode() {
+function newCode(type) {
     const bytes = crypto.randomBytes(12);
     const chars = [...bytes].map(b => ALPHABET[b % ALPHABET.length]).join('');
-    return `LW-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+    return `${TYPES[type].prefix}-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
 }
-const normalise = (code) => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LW/, '');
-const pretty = (n) => `LW-${n.slice(0, 4)}-${n.slice(4, 8)}-${n.slice(8, 12)}`;
+// Accepts any case, with or without dashes/spaces. Returns the stored form, or null.
+function canonical(code) {
+    const n = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const m = n.match(/^(LW|WL)([A-Z0-9]{12})$/);
+    if (!m) return null;
+    return `${m[1]}-${m[2].slice(0, 4)}-${m[2].slice(4, 8)}-${m[2].slice(8, 12)}`;
+}
+const typeOfCode = (c) => (c && c.startsWith('WL-') ? 'whitelabel' : 'premium');
 
-async function createCodes(count, note) {
+async function createCodes(count, note, type = 'premium') {
     await ensureTables();
     const codes = [];
     while (codes.length < count) {
-        const code = newCode();
+        const code = newCode(type);
         try {
-            await run(`INSERT INTO _codes (code, createdAt, note) VALUES (?, ?, ?)`, [code, Date.now(), note || null]);
+            await run(`INSERT INTO _codes (code, createdAt, note, type) VALUES (?, ?, ?, ?)`, [code, Date.now(), note || null, type]);
             codes.push(code);
         } catch { /* duplicate, try again */ }
     }
@@ -127,31 +191,33 @@ async function createCodes(count, note) {
 }
 async function listCodes() {
     await ensureTables();
-    return all(`SELECT * FROM _codes ORDER BY (redeemedBy IS NOT NULL), createdAt DESC`);
+    return (await all(`SELECT * FROM _codes ORDER BY (redeemedBy IS NOT NULL), createdAt DESC`))
+        .map(r => ({ ...r, type: r.type || typeOfCode(r.code) }));
 }
 async function revokeCode(code) {
     await ensureTables();
-    const n = normalise(code);
-    if (n.length !== 12) return 0;
-    return run(`DELETE FROM _codes WHERE code = ? AND redeemedBy IS NULL`, [pretty(n)]);
+    const c = canonical(code);
+    if (!c) return 0;
+    return run(`DELETE FROM _codes WHERE code = ? AND redeemedBy IS NULL`, [c]);
 }
-// Returns { ok, expiresAt } or { ok: false, reason }.
-async function redeem(code, guildId) {
+// Returns { ok, expiresAt } or { ok: false, reason: 'invalid' | 'used' | 'wrongType', type }.
+async function redeem(code, guildId, type = 'premium') {
     await ensureTables();
-    const n = normalise(code);
-    if (n.length !== 12) return { ok: false, reason: 'invalid' };
-    const c = pretty(n);
+    const c = canonical(code);
+    if (!c) return { ok: false, reason: 'invalid' };
+    const rows = await all(`SELECT * FROM _codes WHERE code = ?`, [c]);
+    if (!rows[0]) return { ok: false, reason: 'invalid' };
+    const codeType = rows[0].type || typeOfCode(c);
+    if (codeType !== type) return { ok: false, reason: 'wrongType', type: codeType };
     // Claim the code atomically so it can only ever be used once.
     const claimed = await run(`UPDATE _codes SET redeemedBy = ?, redeemedAt = ? WHERE code = ? AND redeemedBy IS NULL`, [guildId, Date.now(), c]);
-    if (!claimed) {
-        const rows = await all(`SELECT redeemedBy FROM _codes WHERE code = ?`, [c]);
-        return { ok: false, reason: rows[0] ? 'used' : 'invalid' };
-    }
-    return { ok: true, expiresAt: await addDays(guildId) };
+    if (!claimed) return { ok: false, reason: 'used' };
+    return { ok: true, expiresAt: type === 'whitelabel' ? await wlAddDays(guildId) : await addDays(guildId) };
 }
 
 module.exports = {
-    DAYS_PER_CODE, CATEGORIES, CATEGORY_NAMES, categoryOf,
+    DAYS_PER_CODE, CATEGORIES, CATEGORY_NAMES, categoryOf, TYPES,
+    wlGet, wlIsActive, wlAddDays, wlEnd, wlSetFooter, wlActiveIds, wlEndedUnnotified, wlMarkEndNotified,
     get, isActive, addDays, end, setField, activeGuildIds, endedUnnotified, markEndNotified,
     createCodes, listCodes, revokeCode, redeem,
 };
