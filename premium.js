@@ -7,6 +7,21 @@ const sqlite3 = require('sqlite3');
 
 const DAYS_PER_CODE = 30;
 const DAY = 24 * 60 * 60 * 1000;
+// Lifetime is stored as an end date far in the future (31 Dec 9999).
+const LIFETIME = 253402300799000;
+const isLifetime = (ms) => (ms || 0) >= LIFETIME;
+// "for life" or "until <date>", ready to drop into a sentence.
+const endText = (ms) => (isLifetime(ms) ? '**for life** (lifetime)' : `until <t:${Math.floor(ms / 1000)}:F> (<t:${Math.floor(ms / 1000)}:R>)`);
+
+// The owner's own server (config.json "ownerGuildId") always has lifetime Premium and white label.
+function ownerGuildId() {
+    try { return String(require('./config.json').ownerGuildId || '') || null; } catch { return null; }
+}
+const isOwnerServer = (guildId) => !!guildId && guildId === ownerGuildId();
+function withOwnerServer(state, guildId, blank) {
+    if (!isOwnerServer(guildId)) return state;
+    return { ...(state || blank), guildId, expiresAt: LIFETIME, active: true, ownerServer: true };
+}
 const CATEGORIES = {
     messages: ['messageDelete', 'messageUpdate', 'messageBulkDelete'],
     members: ['guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'guildBanAdd', 'guildBanRemove'],
@@ -68,7 +83,7 @@ function parse(row) {
 async function get(guildId) {
     await ensureTables();
     const rows = await all(`SELECT * FROM _premium WHERE guildId = ?`, [guildId]);
-    return parse(rows[0]);
+    return withOwnerServer(parse(rows[0]), guildId, { color: null, routes: {}, ignoredChannels: [], ignoredRoles: [], endNotified: true });
 }
 async function isActive(guildId) {
     const p = await get(guildId);
@@ -82,10 +97,16 @@ async function ensureRow(guildId) {
 async function addDays(guildId, days = DAYS_PER_CODE) {
     await ensureRow(guildId);
     const p = await get(guildId);
+    if (isLifetime(p.expiresAt)) return LIFETIME;
     const from = Math.max(Date.now(), p.expiresAt || 0);
     const expiresAt = from + days * DAY;
     await run(`UPDATE _premium SET expiresAt = ?, endNotified = 0 WHERE guildId = ?`, [expiresAt, guildId]);
     return expiresAt;
+}
+async function setLifetime(guildId) {
+    await ensureRow(guildId);
+    await run(`UPDATE _premium SET expiresAt = ?, endNotified = 0 WHERE guildId = ?`, [LIFETIME, guildId]);
+    return LIFETIME;
 }
 async function end(guildId) {
     await ensureTables();
@@ -98,11 +119,13 @@ async function setField(guildId, field, value) {
 }
 async function activeGuildIds() {
     await ensureTables();
-    return new Set((await all(`SELECT guildId FROM _premium WHERE expiresAt > ?`, [Date.now()])).map(r => r.guildId));
+    const ids = new Set((await all(`SELECT guildId FROM _premium WHERE expiresAt > ?`, [Date.now()])).map(r => r.guildId));
+    if (ownerGuildId()) ids.add(ownerGuildId());
+    return ids;
 }
 async function endedUnnotified() {
     await ensureTables();
-    return (await all(`SELECT * FROM _premium WHERE expiresAt > 0 AND expiresAt <= ? AND endNotified = 0`, [Date.now()])).map(parse);
+    return (await all(`SELECT * FROM _premium WHERE expiresAt > 0 AND expiresAt <= ? AND endNotified = 0`, [Date.now()])).map(parse).filter(p => !isOwnerServer(p.guildId));
 }
 async function markEndNotified(guildId) {
     await run(`UPDATE _premium SET endNotified = 1 WHERE guildId = ?`, [guildId]);
@@ -124,7 +147,7 @@ function parseWl(row) {
 }
 async function wlGet(guildId) {
     await ensureTables();
-    return parseWl((await all(`SELECT * FROM _whitelabel WHERE guildId = ?`, [guildId]))[0]);
+    return withOwnerServer(parseWl((await all(`SELECT * FROM _whitelabel WHERE guildId = ?`, [guildId]))[0]), guildId, { footerText: null, endNotified: true });
 }
 async function wlIsActive(guildId) {
     const w = await wlGet(guildId);
@@ -134,9 +157,16 @@ async function wlAddDays(guildId, days = DAYS_PER_CODE) {
     await ensureTables();
     await run(`INSERT OR IGNORE INTO _whitelabel (guildId, expiresAt) VALUES (?, 0)`, [guildId]);
     const w = await wlGet(guildId);
+    if (isLifetime(w.expiresAt)) return LIFETIME;
     const expiresAt = Math.max(Date.now(), w.expiresAt || 0) + days * DAY;
     await run(`UPDATE _whitelabel SET expiresAt = ?, endNotified = 0 WHERE guildId = ?`, [expiresAt, guildId]);
     return expiresAt;
+}
+async function wlSetLifetime(guildId) {
+    await ensureTables();
+    await run(`INSERT OR IGNORE INTO _whitelabel (guildId, expiresAt) VALUES (?, 0)`, [guildId]);
+    await run(`UPDATE _whitelabel SET expiresAt = ?, endNotified = 0 WHERE guildId = ?`, [LIFETIME, guildId]);
+    return LIFETIME;
 }
 async function wlEnd(guildId) {
     await ensureTables();
@@ -149,11 +179,13 @@ async function wlSetFooter(guildId, text) {
 }
 async function wlActiveIds() {
     await ensureTables();
-    return new Set((await all(`SELECT guildId FROM _whitelabel WHERE expiresAt > ?`, [Date.now()])).map(r => r.guildId));
+    const ids = new Set((await all(`SELECT guildId FROM _whitelabel WHERE expiresAt > ?`, [Date.now()])).map(r => r.guildId));
+    if (ownerGuildId()) ids.add(ownerGuildId());
+    return ids;
 }
 async function wlEndedUnnotified() {
     await ensureTables();
-    return (await all(`SELECT * FROM _whitelabel WHERE expiresAt > 0 AND expiresAt <= ? AND endNotified = 0`, [Date.now()])).map(parseWl);
+    return (await all(`SELECT * FROM _whitelabel WHERE expiresAt > 0 AND expiresAt <= ? AND endNotified = 0`, [Date.now()])).map(parseWl).filter(w => !isOwnerServer(w.guildId));
 }
 async function wlMarkEndNotified(guildId) {
     await run(`UPDATE _whitelabel SET endNotified = 1 WHERE guildId = ?`, [guildId]);
@@ -209,6 +241,8 @@ async function redeem(code, guildId, type = 'premium') {
     if (!rows[0]) return { ok: false, reason: 'invalid' };
     const codeType = rows[0].type || typeOfCode(c);
     if (codeType !== type) return { ok: false, reason: 'wrongType', type: codeType };
+    const state = type === 'whitelabel' ? await wlGet(guildId) : await get(guildId);
+    if (state && isLifetime(state.expiresAt)) return { ok: false, reason: 'lifetime' };
     // Claim the code atomically so it can only ever be used once.
     const claimed = await run(`UPDATE _codes SET redeemedBy = ?, redeemedAt = ? WHERE code = ? AND redeemedBy IS NULL`, [guildId, Date.now(), c]);
     if (!claimed) return { ok: false, reason: 'used' };
@@ -216,6 +250,7 @@ async function redeem(code, guildId, type = 'premium') {
 }
 
 module.exports = {
+    LIFETIME, isLifetime, endText, isOwnerServer, setLifetime, wlSetLifetime,
     DAYS_PER_CODE, CATEGORIES, CATEGORY_NAMES, categoryOf, TYPES,
     wlGet, wlIsActive, wlAddDays, wlEnd, wlSetFooter, wlActiveIds, wlEndedUnnotified, wlMarkEndNotified,
     get, isActive, addDays, end, setField, activeGuildIds, endedUnnotified, markEndNotified,

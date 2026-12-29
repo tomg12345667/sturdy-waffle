@@ -37,7 +37,7 @@ async function status(i) {
     }
     const routes = Object.keys(premium.CATEGORIES).map(c =>
         `**${premium.CATEGORY_NAMES[c]}:** ${p.routes[c] ? `<#${p.routes[c]}>` : 'main log channel'}`).join('\n');
-    embed.setDescription(`Active until ${ts(p.expiresAt, 'F')} (${ts(p.expiresAt)}). Redeem another code any time to add ${premium.DAYS_PER_CODE} more days.`)
+    embed.setDescription(premium.isLifetime(p.expiresAt) ? `Active **for life**${p.ownerServer ? ' (this is the Logwarden owner\'s server)' : ''}. No codes needed.` : `Active ${premium.endText(p.expiresAt)}. Redeem another code any time to add ${premium.DAYS_PER_CODE} more days.`)
         .addFields(
             { name: 'Log channels (`/premium channel`)', value: routes },
             { name: 'Ignored channels (`/premium ignore`)', value: p.ignoredChannels.map(id => `<#${id}>`).join(', ') || 'none', inline: true },
@@ -52,14 +52,15 @@ async function redeem(i) {
     if (tooManyFailures(i.guildId)) return reply(i, { content: 'Too many wrong codes. Try again in a few minutes.' });
     const res = await premium.redeem(i.options.getString('code'), i.guildId);
     if (!res.ok) {
-        if (res.reason !== 'wrongType') failures.get(i.guildId).push(Date.now());
+        if (res.reason !== 'wrongType' && res.reason !== 'lifetime') failures.get(i.guildId).push(Date.now());
         if (res.reason === 'wrongType') return reply(i, { content: 'That\'s a **white label** code. Redeem it with `/whitelabel redeem`.' });
+        if (res.reason === 'lifetime') return reply(i, { content: 'This server already has **lifetime** Premium, so your code wasn\'t used. Keep it for another server.' });
         return reply(i, { content: res.reason === 'used' ? 'That code has already been used.' : 'That code isn\'t valid. Check it and try again.' });
     }
     console.log(`Premium code redeemed in ${i.guildId} by ${i.user.id}`);
     return reply(i, {
         embeds: [new EmbedBuilder().setColor(GOLD).setTitle('⭐ Premium activated')
-            .setDescription(`**${i.guild.name}** has Logwarden Premium until ${ts(res.expiresAt, 'F')}.\n\n` +
+            .setDescription(`**${i.guild.name}** has Logwarden Premium ${premium.endText(res.expiresAt)}.\n\n` +
                 `Try \`/premium channel\`, \`/premium ignore\` and \`/premium colour\`. See everything with \`/premium status\`.`)],
     });
 }

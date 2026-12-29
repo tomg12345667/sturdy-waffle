@@ -171,14 +171,14 @@ function findGuild(client, id) {
 // ---------- notifying a server's owner ----------
 const notices = {
     wlGiven: (g, expiresAt) => new EmbedBuilder().setColor(COLOR).setTitle('🏷️ You\'ve been given Logwarden White Label')
-        .setDescription(`**${g.name}** is white-labelled until ${ts(expiresAt, 'F')}. Your logs now show your server's name and icon.\n\nGive the bot your own name and look with \`/whitelabel profile\`.`)
+        .setDescription(`**${g.name}** is white-labelled ${premium.endText(expiresAt)}. Your logs now show your server's name and icon.\n\nGive the bot your own name and look with \`/whitelabel profile\`.`)
         .setFooter({ text: 'Message from the Logwarden bot owner' }).setTimestamp(),
     wlRemoved: (g, reason) => new EmbedBuilder().setColor(WARN).setTitle('Logwarden White Label has ended')
         .setDescription(`White label for **${g.name}** was ended by the bot's owner. The bot's name and look in your server, and your log footers, are back to Logwarden's.` +
             (reason ? `\n\n**Reason:** ${reason}` : ''))
         .setFooter({ text: 'Message from the Logwarden bot owner' }).setTimestamp(),
     premiumGiven: (g, expiresAt) => new EmbedBuilder().setColor(COLOR).setTitle('⭐ You\'ve been given Logwarden Premium')
-        .setDescription(`**${g.name}** now has Logwarden Premium until ${ts(expiresAt, 'F')}.\n\nSee what's included and set it up with \`/premium status\`.`)
+        .setDescription(`**${g.name}** now has Logwarden Premium ${premium.endText(expiresAt)}.\n\nSee what's included and set it up with \`/premium status\`.`)
         .setFooter({ text: 'Message from the Logwarden bot owner' }).setTimestamp(),
     premiumRemoved: (g, reason) => new EmbedBuilder().setColor(WARN).setTitle('Logwarden Premium has ended')
         .setDescription(`Logwarden Premium for **${g.name}** was ended by the bot's owner. Your Premium settings are saved and come back if Premium is added again; until then, logs go to your main log channel.` +
@@ -304,8 +304,8 @@ async function server(i) {
     ];
     const prem = await premium.get(g.id);
     const wlState = await premium.wlGet(g.id);
-    if (wlState && wlState.active) fields.push({ name: '🏷️ White label', value: `Until ${ts(wlState.expiresAt, 'F')} · bot name here: ${g.members.me?.nickname || 'not set'}` });
-    if (prem && prem.active) fields.push({ name: '⭐ Premium', value: `Until ${ts(prem.expiresAt, 'F')} (${ts(prem.expiresAt)})` });
+    if (wlState && wlState.active) fields.push({ name: '🏷️ White label', value: `${premium.isLifetime(wlState.expiresAt) ? (wlState.ownerServer ? 'Lifetime (your server)' : 'Lifetime') : `Until ${ts(wlState.expiresAt, 'F')}`} · bot name here: ${g.members.me?.nickname || 'not set'}` });
+    if (prem && prem.active) fields.push({ name: '⭐ Premium', value: premium.isLifetime(prem.expiresAt) ? (prem.ownerServer ? 'Lifetime (your server)' : 'Lifetime') : `Until ${ts(prem.expiresAt, 'F')} (${ts(prem.expiresAt)})` });
     else if (prem && prem.expiresAt) fields.push({ name: 'Premium', value: `Ended ${ts(prem.expiresAt)}`, inline: true });
     if (snap) fields.push({ name: '🛠 Under maintenance', value: `Since ${ts(snap.takenAt)}. Original settings saved; \`/owner restore\` puts them back.` });
     if (!s) {
@@ -516,23 +516,32 @@ async function premiumGive(i) {
     const g = findGuild(i.client, i.options.getString('server'));
     if (!g) return reply(i, { content: 'The bot isn\'t in that server.' });
     const type = i.options.getString('type') || 'premium';
+    const lifetime = !!i.options.getBoolean('lifetime');
     const state = type === 'whitelabel' ? await premium.wlGet(g.id) : await premium.get(g.id);
+    if (state && premium.isLifetime(state.expiresAt)) {
+        return reply(i, { content: `**${g.name}** already has lifetime ${TYPE_LABEL[type]}${state.ownerServer ? ' (it\'s your server)' : ''}.` });
+    }
     const c = await confirm(i, {
-        content: `Give **${g.name}** ${premium.DAYS_PER_CODE} days of ${TYPE_LABEL[type]}?` +
-            (state && state.active ? ` It already has it until ${ts(state.expiresAt, 'D')}; this adds ${premium.DAYS_PER_CODE} days to the end.` : ''),
+        content: lifetime
+            ? `Give **${g.name}** **lifetime** ${TYPE_LABEL[type]}? It never runs out until you remove it.`
+            : `Give **${g.name}** ${premium.DAYS_PER_CODE} days of ${TYPE_LABEL[type]}?` +
+                (state && state.active ? ` It already has it until ${ts(state.expiresAt, 'D')}; this adds ${premium.DAYS_PER_CODE} days to the end.` : ''),
         action: `Give ${type === 'whitelabel' ? 'white label' : 'Premium'}`,
     });
     if (!c) return;
-    const expiresAt = type === 'whitelabel' ? await premium.wlAddDays(g.id) : await premium.addDays(g.id);
+    const expiresAt = lifetime
+        ? (type === 'whitelabel' ? await premium.wlSetLifetime(g.id) : await premium.setLifetime(g.id))
+        : (type === 'whitelabel' ? await premium.wlAddDays(g.id) : await premium.addDays(g.id));
     const notice = type === 'whitelabel' ? notices.wlGiven(g, expiresAt) : notices.premiumGiven(g, expiresAt);
     const note = c.notify ? `\n${await notifyServerOwner(g, notice)}` : '';
-    return c.done(`${TYPE_LABEL[type]} for **${g.name}** until ${ts(expiresAt, 'F')}.${note}`);
+    return c.done(`${TYPE_LABEL[type]} for **${g.name}** ${premium.endText(expiresAt)}.${note}`);
 }
 
 async function premiumRemove(i) {
     const g = findGuild(i.client, i.options.getString('server'));
     if (!g) return reply(i, { content: 'The bot isn\'t in that server.' });
     const type = i.options.getString('type') || 'premium';
+    if (premium.isOwnerServer(g.id)) return reply(i, { content: `**${g.name}** is your own server, so it always has ${TYPE_LABEL[type]}. Change \`ownerGuildId\` in config.json to move that.` });
     const active = type === 'whitelabel' ? await premium.wlIsActive(g.id) : await premium.isActive(g.id);
     if (!active) return reply(i, { content: `**${g.name}** doesn't have ${TYPE_LABEL[type]}.` });
     const reason = i.options.getString('reason');
@@ -622,7 +631,8 @@ module.exports = {
             .addSubcommand(s => s.setName('codes').setDescription('Unused and recently redeemed codes'))
             .addSubcommand(s => s.setName('revoke').setDescription('Delete an unused code')
                 .addStringOption(o => o.setName('code').setDescription('The code').setRequired(true).setAutocomplete(true)))
-            .addSubcommand(s => s.setName('give').setDescription(`Give a server ${premium.DAYS_PER_CODE} days of Premium or white label`).addStringOption(serverOpt)
+            .addSubcommand(s => s.setName('give').setDescription(`Give a server ${premium.DAYS_PER_CODE} days, or lifetime, of Premium or white label`).addStringOption(serverOpt)
+                .addBooleanOption(o => o.setName('lifetime').setDescription('Never runs out (default: 30 days)'))
                 .addStringOption(o => o.setName('type').setDescription('Premium or white label (default: Premium)')
                     .addChoices({ name: 'Premium', value: 'premium' }, { name: 'White label', value: 'whitelabel' })))
             .addSubcommand(s => s.setName('remove').setDescription('End a server\'s Premium or white label now').addStringOption(serverOpt)

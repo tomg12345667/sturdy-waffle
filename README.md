@@ -49,10 +49,12 @@ Premium is given to servers with codes. Every code gives **30 days** and works o
 | `/owner premium create [count] [note]` | Make up to 25 codes like `LW-XXXX-XXXX-XXXX` |
 | `/owner premium codes` | Unused and recently redeemed codes |
 | `/owner premium revoke <code>` | Delete an unused code |
-| `/owner premium give <server>` | Give a server 30 days directly |
+| `/owner premium give <server> [lifetime] [type]` | Give a server 30 days, or lifetime |
 | `/owner premium remove <server> [reason]` | End a server's Premium now |
 
 Premium servers show ⭐ in `/owner servers`, `/owner server` and `/owner stats`.
+
+**Lifetime:** the owner's own server (`ownerGuildId` in `config.json`) always has lifetime Premium and white label, no codes needed. Give lifetime to any other server with `/owner premium give <server> lifetime:True` (add `type:White label` for white label); `/owner premium remove` takes it away again. Codes redeemed on a lifetime server aren't used up.
 
 ### 🏷️ White label
 Separate from Premium, with its own codes (`WL-XXXX-XXXX-XXXX`), 30 days each. The bot needs **Change Nickname** to rename itself.

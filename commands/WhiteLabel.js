@@ -50,7 +50,7 @@ async function status(i) {
         return reply(i, { embeds: [embed] });
     }
     const me = i.guild.members.me;
-    embed.setDescription(`Active until ${ts(w.expiresAt, 'F')} (${ts(w.expiresAt)}). Redeem another white label code to add ${premium.DAYS_PER_CODE} days.`)
+    embed.setDescription(premium.isLifetime(w.expiresAt) ? `Active **for life**${w.ownerServer ? ' (this is the Logwarden owner\'s server)' : ''}. No codes needed.` : `Active ${premium.endText(w.expiresAt)}. Redeem another white label code to add ${premium.DAYS_PER_CODE} days.`)
         .addFields(
             { name: 'Bot name here (`/whitelabel profile`)', value: me?.nickname || 'not set', inline: true },
             { name: 'Log footer (`/whitelabel footer`)', value: w.footerText || `${i.guild.name} (server name)`, inline: true },
@@ -65,13 +65,14 @@ async function redeem(i) {
     const res = await premium.redeem(i.options.getString('code'), i.guildId, 'whitelabel');
     if (!res.ok) {
         if (res.reason === 'wrongType') return reply(i, { content: 'That\'s a **Premium** code. Redeem it with `/premium redeem`.' });
+        if (res.reason === 'lifetime') return reply(i, { content: 'This server already has **lifetime** white label, so your code wasn\'t used. Keep it for another server.' });
         failures.get(i.guildId).push(Date.now());
         return reply(i, { content: res.reason === 'used' ? 'That code has already been used.' : 'That code isn\'t valid. Check it and try again.' });
     }
     console.log(`White label code redeemed in ${i.guildId} by ${i.user.id}`);
     return reply(i, {
         embeds: [new EmbedBuilder().setColor(COLOR).setTitle('🏷️ White label activated')
-            .setDescription(`**${i.guild.name}** is white-labelled until ${ts(res.expiresAt, 'F')}. Logs now show your server's name and icon.\n\n` +
+            .setDescription(`**${i.guild.name}** is white-labelled ${premium.endText(res.expiresAt)}. Logs now show your server's name and icon.\n\n` +
                 `Give the bot your own look with \`/whitelabel profile\`, and change the log footer with \`/whitelabel footer\`.`)],
     });
 }
