@@ -67,7 +67,11 @@ async function sendLog(guild, event, payload, ctx = {}) {
 
     const channel = guild.channels.cache.get(channelId);
     if (!channel) return null;
-    return channel.send(payload);
+    const sent = await channel.send(payload);
+    if (p && p.active && p.tamperAlerts && sent?.id) {
+        try { await premium.saveLogCopy(guild.id, event, sent); } catch (e) { console.error(e); }
+    }
+    return sent;
 }
 
 module.exports = { sendLog, isIgnored, applyStyle, BADGE };

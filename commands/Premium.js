@@ -31,7 +31,7 @@ async function status(i) {
     const embed = new EmbedBuilder().setColor(GOLD).setTitle('⭐ Logwarden Premium');
     if (!p || !p.active) {
         embed.setDescription((p?.expiresAt ? `Premium ended ${ts(p.expiresAt)}. Your Premium settings are saved and come back if you redeem another code.\n\n` : 'This server doesn\'t have Premium.\n\n') +
-            `**Premium adds:**\n• Separate log channels for messages, members, server and voice\n• Ignore chosen channels and roles\n• Your own log colour and a Premium badge\n\n` +
+            `**Premium adds:**\n• Separate log channels for messages, members, server and voice\n• Ignore chosen channels and roles\n• Your own log colour and a Premium badge\n• Log tamper alerts: a DM with the full log if someone deletes one\n\n` +
             `Have a code? Use \`/premium redeem\`. Each code gives ${premium.DAYS_PER_CODE} days. [Learn more](${PREMIUM_PAGE})`);
         return reply(i, { embeds: [embed] });
     }
@@ -42,7 +42,8 @@ async function status(i) {
             { name: 'Log channels (`/premium channel`)', value: routes },
             { name: 'Ignored channels (`/premium ignore`)', value: p.ignoredChannels.map(id => `<#${id}>`).join(', ') || 'none', inline: true },
             { name: 'Ignored roles', value: p.ignoredRoles.map(id => `<@&${id}>`).join(', ') || 'none', inline: true },
-            { name: 'Log colour (`/premium colour`)', value: p.color || 'default' },
+            { name: 'Log colour (`/premium colour`)', value: p.color || 'default', inline: true },
+            { name: 'Log tamper alerts (`/premium tamperalerts`)', value: p.tamperAlerts ? '🚨 On: you get a DM with the full log if someone deletes one' : 'Off', inline: true },
         );
     if (p.color) embed.setColor(parseInt(p.color.slice(1), 16));
     return reply(i, { embeds: [embed] });
@@ -120,7 +121,16 @@ async function colour(i) {
     return reply(i, { embeds: [new EmbedBuilder().setColor(parseInt(m[1], 16)).setDescription(`Logs will now use **${hex}**.`)] });
 }
 
-const handlers = { status, redeem, channel, ignore, colour };
+async function tamperalerts(i) {
+    if (!(await premium.isActive(i.guildId))) return notPremium(i);
+    const on = i.options.getBoolean('enabled');
+    await premium.setField(i.guildId, 'tamperAlerts', on);
+    return reply(i, { content: on
+        ? `🚨 Log tamper alerts are **on**. If anyone deletes a Logwarden log, the server owner gets a DM saying who did it, with the full log. Copies of logs are kept for ${premium.COPY_DAYS} days for this.`
+        : 'Log tamper alerts are **off**. New logs won\'t be copied, and deleting a log won\'t send an alert.' });
+}
+
+const handlers = { status, redeem, channel, ignore, colour, tamperalerts };
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -139,6 +149,8 @@ module.exports = {
         .addSubcommand(s => s.setName('ignore').setDescription('Premium: stop (or start again) logging a channel or role')
             .addChannelOption(o => o.setName('channel').setDescription('Channel to ignore (run again to un-ignore)'))
             .addRoleOption(o => o.setName('role').setDescription('Role to ignore (run again to un-ignore)')))
+        .addSubcommand(s => s.setName('tamperalerts').setDescription('Premium: DM the owner the full log if someone deletes one')
+            .addBooleanOption(o => o.setName('enabled').setDescription('On or off').setRequired(true)))
         .addSubcommand(s => s.setName('colour').setDescription('Premium: set the colour of your logs')
             .addStringOption(o => o.setName('colour').setDescription('Hex colour like #FFC861, or "reset"').setRequired(true).setMaxLength(10))),
 

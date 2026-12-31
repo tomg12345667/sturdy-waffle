@@ -59,6 +59,11 @@ function ensureTables() {
         // Codes made before white labelling existed are Premium codes.
         const cols = await all(`PRAGMA table_info(_codes)`);
         if (!cols.some(c => c.name === 'type')) await run(`ALTER TABLE _codes ADD COLUMN type TEXT DEFAULT 'premium'`);
+        const pcols = await all(`PRAGMA table_info(_premium)`);
+        if (!pcols.some(c => c.name === 'tamperAlerts')) await run(`ALTER TABLE _premium ADD COLUMN tamperAlerts INTEGER DEFAULT 1`);
+        await run(`CREATE TABLE IF NOT EXISTS _logcopies (messageId TEXT PRIMARY KEY, guildId TEXT, channelId TEXT,
+            event TEXT, data TEXT, createdAt INTEGER)`);
+        await run(`CREATE INDEX IF NOT EXISTS _logcopies_created ON _logcopies (createdAt)`);
         await run(`CREATE TABLE IF NOT EXISTS _whitelabel (guildId TEXT PRIMARY KEY, expiresAt INTEGER, footerText TEXT,
             endNotified INTEGER DEFAULT 0)`);
     })();
@@ -78,12 +83,13 @@ function parse(row) {
         ignoredChannels: j(row.ignoredChannels, []),
         ignoredRoles: j(row.ignoredRoles, []),
         endNotified: !!row.endNotified,
+        tamperAlerts: row.tamperAlerts === undefined || row.tamperAlerts === null ? true : !!row.tamperAlerts,
     };
 }
 async function get(guildId) {
     await ensureTables();
     const rows = await all(`SELECT * FROM _premium WHERE guildId = ?`, [guildId]);
-    return withOwnerServer(parse(rows[0]), guildId, { color: null, routes: {}, ignoredChannels: [], ignoredRoles: [], endNotified: true });
+    return withOwnerServer(parse(rows[0]), guildId, { color: null, routes: {}, ignoredChannels: [], ignoredRoles: [], endNotified: true, tamperAlerts: true });
 }
 async function isActive(guildId) {
     const p = await get(guildId);
@@ -113,9 +119,10 @@ async function end(guildId) {
     await run(`UPDATE _premium SET expiresAt = ?, endNotified = 1 WHERE guildId = ?`, [Date.now() - 1, guildId]);
 }
 async function setField(guildId, field, value) {
-    if (!['color', 'routes', 'ignoredChannels', 'ignoredRoles'].includes(field)) throw new Error('bad field');
+    if (!['color', 'routes', 'ignoredChannels', 'ignoredRoles', 'tamperAlerts'].includes(field)) throw new Error('bad field');
     await ensureRow(guildId);
-    await run(`UPDATE _premium SET ${field} = ? WHERE guildId = ?`, [typeof value === 'string' || value === null ? value : JSON.stringify(value), guildId]);
+    const stored = typeof value === 'boolean' ? (value ? 1 : 0) : typeof value === 'string' || value === null ? value : JSON.stringify(value);
+    await run(`UPDATE _premium SET ${field} = ? WHERE guildId = ?`, [stored, guildId]);
 }
 async function activeGuildIds() {
     await ensureTables();
@@ -129,6 +136,37 @@ async function endedUnnotified() {
 }
 async function markEndNotified(guildId) {
     await run(`UPDATE _premium SET endNotified = 1 WHERE guildId = ?`, [guildId]);
+}
+
+// ---------- log copies (for tamper alerts) ----------
+// For Premium servers, a copy of every log the bot posts is kept for this long, so the
+// server owner can be sent the full log if someone deletes it.
+const COPY_DAYS = 30;
+async function saveLogCopy(guildId, event, message) {
+    await ensureTables();
+    const data = {
+        embeds: (message.embeds || []).map(e => (e.toJSON ? e.toJSON() : e.data || e)),
+        components: (message.components || []).map(c => (c.toJSON ? c.toJSON() : c)),
+        flags: Number(message.flags?.bitfield ?? message.flags ?? 0),
+        attachments: [...(message.attachments?.values?.() || [])].map(a => ({ name: a.name, url: a.url, size: a.size })),
+    };
+    await run(`INSERT OR REPLACE INTO _logcopies (messageId, guildId, channelId, event, data, createdAt) VALUES (?, ?, ?, ?, ?, ?)`,
+        [message.id, guildId, message.channelId || message.channel?.id, event, JSON.stringify(data), message.createdTimestamp || Date.now()]);
+}
+async function takeLogCopy(messageId) {
+    await ensureTables();
+    const row = (await all(`SELECT * FROM _logcopies WHERE messageId = ?`, [messageId]))[0];
+    if (!row) return null;
+    await run(`DELETE FROM _logcopies WHERE messageId = ?`, [messageId]);
+    return { ...row, data: JSON.parse(row.data) };
+}
+async function pruneLogCopies() {
+    await ensureTables();
+    return run(`DELETE FROM _logcopies WHERE createdAt < ?`, [Date.now() - COPY_DAYS * DAY]);
+}
+async function forgetLogCopies(guildId) {
+    await ensureTables();
+    return run(`DELETE FROM _logcopies WHERE guildId = ?`, [guildId]);
 }
 
 // ---------- white label ----------
@@ -250,6 +288,7 @@ async function redeem(code, guildId, type = 'premium') {
 }
 
 module.exports = {
+    COPY_DAYS, saveLogCopy, takeLogCopy, pruneLogCopies, forgetLogCopies,
     LIFETIME, isLifetime, endText, isOwnerServer, setLifetime, wlSetLifetime,
     DAYS_PER_CODE, CATEGORIES, CATEGORY_NAMES, categoryOf, TYPES,
     wlGet, wlIsActive, wlAddDays, wlEnd, wlSetFooter, wlActiveIds, wlEndedUnnotified, wlMarkEndNotified,

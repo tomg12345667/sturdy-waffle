@@ -111,6 +111,7 @@ client.on(Events.GuildDelete, (guild) => {
         db.close();
     });
     ownerCommand.onGuildDelete(guild.id).catch(console.error);
+    premium.forgetLogCopies(guild.id).catch(console.error);
 });
 
 // Blacklisted servers (or servers owned by a blacklisted user) are left straight away.
@@ -136,6 +137,8 @@ client.on(Events.ClientReady, async () => {
             }
             await premium.markEndNotified(p.guildId);
         }
+        // Log copies for tamper alerts are only kept for a while.
+        await premium.pruneLogCopies();
         // White label: put the bot's normal look back and tell the server, once.
         for (const w of await premium.wlEndedUnnotified()) {
             const guild = client.guilds.cache.get(w.guildId);

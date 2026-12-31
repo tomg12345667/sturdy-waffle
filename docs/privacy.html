@@ -19,7 +19,7 @@
 </nav></div></header>
 <main><div class="wrap">
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: December 28, 2026</p>
+<p class="muted">Last updated: December 30, 2026</p>
 <h2>1. What the bot stores</h2>
 <p>For each server that sets it up, Logwarden saves:</p>
 <ul>
@@ -40,14 +40,15 @@
 <li>for each Premium or white label code: when it was made, any note the owner added, and which server redeemed it and when</li>
 </ul>
 <p>For servers that use white label, the bot also saves when it ends and any custom log footer text. Avatars, banners, names and About Me text set with <code>/whitelabel profile</code> are sent to Discord as the bot's profile in that server and are not saved by the bot.</p>
-<p>That is all the bot saves to disk. It does not keep a database of messages, members or activity.</p>
+<p><strong>Log copies (Premium log tamper alerts):</strong> for Premium servers with log tamper alerts turned on, the bot keeps a copy of each log it posts in that server for 30 days. A copy holds exactly what the log showed, which can include the text of deleted or edited messages, names, and links to attached files. It is used only to send the server owner the full log if someone deletes it, and is then removed. Copies older than 30 days are deleted automatically, and turning off <code>/premium tamperalerts</code> stops new copies being made.</p>
+<p>That is all the bot saves to disk. Apart from Premium log copies, it does not keep a database of messages, members or activity.</p>
 <h2>2. What the bot processes</h2>
 <p>To post logs, the bot receives events from Discord, such as messages, edits, deletions, member joins and leaves, role and channel changes, voice activity and audit log entries. Discord.js keeps recent messages in memory for a short time so that the bot can show what a message said before it was edited or deleted. This memory is cleared when the bot restarts and is never written to disk.</p>
 <p>The logs themselves are posted in the log channel of your own server. Once posted, they are stored by Discord as normal messages and are controlled by that server's staff, not by us.</p>
 <h2>3. Sharing</h2>
-<p>We do not sell or share any data. Data is only sent to Discord, as needed to post logs.</p>
+<p>We do not sell or share any data. Data is only sent to Discord, as needed to post logs. When a Premium log is deleted, its copy is sent by Discord DM to that server's owner (or, if their DMs are closed, posted in the server's log channel).</p>
 <h2>4. Deleting data</h2>
-<p>When the bot is removed from a server, that server's saved settings and any maintenance copy are deleted automatically. Premium settings are kept so they come back if the bot is added again; to have them deleted, contact us below. Blacklist entries are kept until the owner removes them; to ask about one, contact us below. Logs already posted in your server can be deleted by your server's staff like any other message.</p>
+<p>When the bot is removed from a server, that server's saved settings, any maintenance copy and any Premium log copies are deleted automatically. Premium settings are kept so they come back if the bot is added again; to have them deleted, contact us below. Blacklist entries are kept until the owner removes them; to ask about one, contact us below. Logs already posted in your server can be deleted by your server's staff like any other message.</p>
 <h2>5. Third parties</h2>
 <p>The bot runs on Discord, and your use of Discord is covered by <a href="https://discord.com/privacy">Discord's Privacy Policy</a>.</p>
 <h2>6. Changes</h2>

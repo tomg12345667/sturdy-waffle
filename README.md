@@ -43,6 +43,7 @@ Premium is given to servers with codes. Every code gives **30 days** and works o
 | `/premium channel <category> [channel]` | Send Messages, Members, Server or Voice logs to their own channel |
 | `/premium ignore [channel] [role]` | Stop (or start again) logging a channel or role |
 | `/premium colour <#hex or reset>` | Log colour, plus a Premium badge on every log |
+| `/premium tamperalerts <on/off>` | If anyone deletes a Logwarden log, DM the server owner who did it and the full log (on by default; keeps 30-day copies of logs) |
 
 | Owner command | What it does |
 |---|---|

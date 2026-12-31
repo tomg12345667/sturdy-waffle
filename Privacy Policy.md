@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 28, 2026
+Last updated: December 30, 2026
 
 ## 1. What the bot stores
 
@@ -24,7 +24,9 @@ For servers that use [Premium](premium.html), the bot also saves:
 
 For servers that use white label, the bot also saves when it ends and any custom log footer text. Avatars, banners, names and About Me text set with `/whitelabel profile` are sent to Discord as the bot's profile in that server and are not saved by the bot.
 
-That is all the bot saves to disk. It does not keep a database of messages, members or activity.
+**Log copies (Premium log tamper alerts):** for Premium servers with log tamper alerts turned on, the bot keeps a copy of each log it posts in that server for 30 days. A copy holds exactly what the log showed, which can include the text of deleted or edited messages, names, and links to attached files. It is used only to send the server owner the full log if someone deletes it, and is then removed. Copies older than 30 days are deleted automatically, and turning off `/premium tamperalerts` stops new copies being made.
+
+That is all the bot saves to disk. Apart from Premium log copies, it does not keep a database of messages, members or activity.
 
 ## 2. What the bot processes
 
@@ -34,11 +36,11 @@ The logs themselves are posted in the log channel of your own server. Once poste
 
 ## 3. Sharing
 
-We do not sell or share any data. Data is only sent to Discord, as needed to post logs.
+We do not sell or share any data. Data is only sent to Discord, as needed to post logs. When a Premium log is deleted, its copy is sent by Discord DM to that server's owner (or, if their DMs are closed, posted in the server's log channel).
 
 ## 4. Deleting data
 
-When the bot is removed from a server, that server's saved settings and any maintenance copy are deleted automatically. Premium settings are kept so they come back if the bot is added again; to have them deleted, contact us below. Blacklist entries are kept until the owner removes them; to ask about one, contact us below. Logs already posted in your server can be deleted by your server's staff like any other message.
+When the bot is removed from a server, that server's saved settings, any maintenance copy and any Premium log copies are deleted automatically. Premium settings are kept so they come back if the bot is added again; to have them deleted, contact us below. Blacklist entries are kept until the owner removes them; to ask about one, contact us below. Logs already posted in your server can be deleted by your server's staff like any other message.
 
 ## 5. Third parties
 

@@ -28,6 +28,7 @@
 <div class="card"><h3>Split log channels</h3><p>Send message, member, server and voice logs to their own channels instead of one busy channel.</p></div>
 <div class="card"><h3>Ignore channels &amp; roles</h3><p>Skip noisy channels like #spam or #bot-commands, and actions by or about roles like your bots or staff.</p></div>
 <div class="card"><h3>Your own colour</h3><p>Pick the colour of every log to match your server, with a Premium badge on each one.</p></div>
+<div class="card"><h3>🚨 Log tamper alerts</h3><p>If anyone deletes a Logwarden log, the server owner gets a DM saying who did it, with the full log exactly as it was.</p></div>
 <div class="card"><h3>Priority support</h3><p>Premium servers are flagged to the Logwarden team, so your questions get looked at first.</p></div>
 </div>
 
@@ -39,6 +40,7 @@
 <tr><td>Separate channels per log type</td><td>—</td><td>✓</td></tr>
 <tr><td>Ignore channels and roles</td><td>—</td><td>✓</td></tr>
 <tr><td>Custom log colour and badge</td><td>—</td><td>✓</td></tr>
+<tr><td>Log tamper alerts (DM with the full deleted log)</td><td>—</td><td>✓</td></tr>
 <tr><td>Priority support</td><td>—</td><td>✓</td></tr>
 <tr><td>White label <span class="muted">(separate <a href="#white-label">WL code</a>)</span></td><td>—</td><td>—</td></tr>
 </table>
@@ -73,6 +75,7 @@
 <p><code>/premium channel category [channel]</code> · send Messages, Members, Server or Voice logs to their own channel; leave channel empty to undo</p>
 <p><code>/premium ignore [channel] [role]</code> · stop logging a channel or role; run it again to start logging it again</p>
 <p><code>/premium colour #hex</code> · set your log colour, or <code>reset</code></p>
+<p><code>/premium tamperalerts enabled</code> · DM the server owner the full log, and who deleted it, whenever a log is deleted (on by default)</p>
 </div>
 </div></main>
 <footer><div class="wrap">Logwarden is free and open source under the GPL-3.0 licence, based on <a href="https://github.com/HDR/OpenLoggerBot">OpenLoggerBot</a> by HDR. Not affiliated with Discord.</div></footer>
